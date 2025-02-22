@@ -24,7 +24,7 @@ def generate_launch_description():
 
     world_path = PathJoinSubstitution([
         FindPackageShare('robotone_gazebo'),
-        'world',
+        'worlds',
         'empty.sdf'
     ])
     
@@ -116,8 +116,10 @@ def generate_launch_description():
             )
         ]),
         launch_arguments={  
-            'gz_args': '-r' '-s'
-            'world',
+            'gz_args': [
+                '-r ',
+                world_path
+            ],
             'use_sim_time': LaunchConfiguration('use_sim_time')
         }.items()
     )
