@@ -1,0 +1,152 @@
+import os
+
+from ament_index_python.packages import get_package_share_directory
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument
+from launch.conditions import IfCondition
+from launch.substitutions import Command, LaunchConfiguration, PathJoinSubstitution
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch_ros.actions import Node
+from launch_ros.substitutions import FindPackageShare
+from ros_gz_bridge.actions import RosGzBridge
+
+
+def generate_launch_description():
+    # Declare launch arguments
+    logger = LaunchConfiguration('log_level')
+
+    urdf_path = PathJoinSubstitution([
+        FindPackageShare('robotone_description'),
+        'urdf',
+        'robotone.urdf.xacro'
+    ])
+
+    world_path = PathJoinSubstitution([
+        FindPackageShare('robotone_gazebo'),
+        'world',
+        'empty.sdf'
+    ])
+    
+    config_file_path = PathJoinSubstitution([
+        FindPackageShare('robotone_gazebo'),
+        'config',
+        'gazebo_config.yaml'
+    ])
+
+    rviz_config_path = PathJoinSubstitution([
+        FindPackageShare('robotone_visualization'),
+        'rviz',
+        'robotone_config.rviz'
+    ])    
+
+    # convert Xacro file to URDF
+    robotone_description = Command(['xacro', urdf_path])
+
+    # Declare launch arguments for flexibility
+    ld = LaunchDescription([
+        DeclareLaunchArgument(
+            name='log_level',
+            default_value='debug',
+            description='Logging level (info or debug)'
+        ),
+        DeclareLaunchArgument(
+            name='urdf',
+            default_value=urdf_path,
+            description='URDF path'
+        ),
+        DeclareLaunchArgument(
+            name='world',
+            default_value=world_path,
+            description='Define the world file for Gazebo'
+        ),
+        DeclareLaunchArgument(
+            name='config',
+            default_value=config_file_path,
+            description='Bridge Gazebo ROS configuration file'
+        ),
+        DeclareLaunchArgument(
+            name='rviz',
+            default_value='true',
+            description='Run rviz'
+        ),
+        DeclareLaunchArgument(
+            name='publish_joints',
+            default_value='true',
+            description='Launch joint_states_publisher'
+        ),
+        DeclareLaunchArgument(
+            name='use_sim_time',
+            default_value='false',
+            description='Use simulation time'
+        ),
+    ])
+
+    # Joint State Publisher
+    joint_state_Node = Node(
+        package='joint_state_publisher',
+        executable='joint_state_publisher',
+        name='joint_state_publisher',
+        condition=IfCondition(LaunchConfiguration('publish_joints')),
+        parameters=[{'use_sim_time': LaunchConfiguration('use_sim_time')}, {'publish_rate': 5.0}]
+    )
+
+    robot_state_node = Node(
+        package='robot_state_publisher',
+        executable='robot_state_publisher',
+        name='robot_state_publisher',
+        parameters=[{
+            'use_sim_time': LaunchConfiguration('use_sim_time'),
+            'robot_description': Command(['xacro ', LaunchConfiguration('urdf')])
+        }]
+    )
+    
+    # Bridge
+    ros_gz_bridge = RosGzBridge(
+        bridge_name='ros_gz_bridge',
+        config_file=config_file_path
+    )
+
+    gz_sim = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource([
+            os.path.join(
+                get_package_share_directory('ros_gz_sim'),
+                'launch',
+                'gz_sim.launch.py'
+            )
+        ]),
+        launch_arguments={  
+            'gz_args': '-r' '-s'
+            'world',
+            'use_sim_time': LaunchConfiguration('use_sim_time')
+        }.items()
+    )
+
+    spawn_robotone = Node(
+        package='ros_gz_sim',
+        executable='create',
+        arguments=['-name', 'robotone', '-topic', '/robot_description'],
+        output='screen'
+    )
+
+    rviz_node = Node(
+        package='rviz2',
+        executable='rviz2',
+        name='rviz2',
+        output='screen',
+        condition=IfCondition(LaunchConfiguration('rviz')),
+        arguments=[
+            '-d',
+            rviz_config_path
+        ],
+        parameters=[{'use_sim_time': LaunchConfiguration('use_sim_time')}]
+    )
+
+    ld.add_action(joint_state_Node)    
+    ld.add_action(robot_state_node)
+    ld.add_action(ros_gz_bridge)
+    ld.add_action(rviz_node)
+    ld.add_action(gz_sim)
+    ld.add_action(spawn_robotone)
+
+    return ld
