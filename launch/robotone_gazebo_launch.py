@@ -40,9 +40,6 @@ def generate_launch_description():
         'robotone_config.rviz'
     ])    
 
-    # convert Xacro file to URDF
-    robotone_description = Command(['xacro', urdf_path])
-
     # Declare launch arguments for flexibility
     ld = LaunchDescription([
         DeclareLaunchArgument(
@@ -107,6 +104,7 @@ def generate_launch_description():
         config_file=config_file_path
     )
 
+    # Gazebo Simulation 
     gz_sim = IncludeLaunchDescription(
         PythonLaunchDescriptionSource([
             os.path.join(
@@ -124,6 +122,7 @@ def generate_launch_description():
         }.items()
     )
 
+    # Spawn the robot 
     spawn_robotone = Node(
         package='ros_gz_sim',
         executable='create',
@@ -131,6 +130,7 @@ def generate_launch_description():
         output='screen'
     )
 
+    # RViz
     rviz_node = Node(
         package='rviz2',
         executable='rviz2',
