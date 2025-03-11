@@ -3,10 +3,9 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
-from launch.actions import DeclareLaunchArgument
 from launch.conditions import IfCondition
-from launch.substitutions import Command, LaunchConfiguration, PathJoinSubstitution
 from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import Command, LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
 from ros_gz_bridge.actions import RosGzBridge
@@ -14,7 +13,7 @@ from ros_gz_bridge.actions import RosGzBridge
 
 def generate_launch_description():
     # Declare launch arguments
-    logger = LaunchConfiguration('log_level')
+    # logger = LaunchConfiguration('log_level')
 
     urdf_path = PathJoinSubstitution([
         FindPackageShare('robotone_description'),
@@ -27,7 +26,7 @@ def generate_launch_description():
         'worlds',
         'empty.sdf'
     ])
-    
+
     config_file_path = PathJoinSubstitution([
         FindPackageShare('robotone_gazebo'),
         'config',
@@ -38,7 +37,7 @@ def generate_launch_description():
         FindPackageShare('robotone_visualization'),
         'rviz',
         'robotone_config.rviz'
-    ])    
+    ])
 
     # Declare launch arguments for flexibility
     ld = LaunchDescription([
@@ -97,14 +96,14 @@ def generate_launch_description():
             'robot_description': Command(['xacro ', LaunchConfiguration('urdf')])
         }]
     )
-    
+
     # Bridge
     ros_gz_bridge = RosGzBridge(
         bridge_name='ros_gz_bridge',
         config_file=config_file_path
     )
 
-    # Gazebo Simulation 
+    # Gazebo Simulation
     gz_sim = IncludeLaunchDescription(
         PythonLaunchDescriptionSource([
             os.path.join(
@@ -113,7 +112,7 @@ def generate_launch_description():
                 'gz_sim.launch.py'
             )
         ]),
-        launch_arguments={  
+        launch_arguments={
             'gz_args': [
                 '-r ',
                 world_path
@@ -122,7 +121,7 @@ def generate_launch_description():
         }.items()
     )
 
-    # Spawn the robot 
+    # Spawn the robot
     spawn_robotone = Node(
         package='ros_gz_sim',
         executable='create',
@@ -144,7 +143,7 @@ def generate_launch_description():
         parameters=[{'use_sim_time': LaunchConfiguration('use_sim_time')}]
     )
 
-    ld.add_action(joint_state_Node)    
+    ld.add_action(joint_state_Node)
     ld.add_action(robot_state_node)
     ld.add_action(ros_gz_bridge)
     ld.add_action(rviz_node)
