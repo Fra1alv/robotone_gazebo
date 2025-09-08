@@ -2,7 +2,7 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, TimerAction
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import Command, LaunchConfiguration, PathJoinSubstitution
@@ -31,6 +31,12 @@ def generate_launch_description():
         FindPackageShare('robotone_gazebo'),
         'config',
         'gazebo_config.yaml'
+    ])
+
+    controllers_yaml = PathJoinSubstitution([
+        FindPackageShare('robotone_controller'),
+        'config',
+        'controllers.yaml'   # <-- this defines diff_drive + joint_state_broadcaster
     ])
 
     rviz_config_path = PathJoinSubstitution([
@@ -79,7 +85,7 @@ def generate_launch_description():
     ])
 
     # Joint State Publisher
-    joint_state_Node = Node(
+    joint_state_node = Node(
         package='joint_state_publisher',
         executable='joint_state_publisher',
         name='joint_state_publisher',
@@ -99,7 +105,7 @@ def generate_launch_description():
 
     # Bridge
     ros_gz_bridge = RosGzBridge(
-        bridge_name='ros_gz_bridge',
+        bridge_name='ros_gz_bridge',    
         config_file=config_file_path
     )
 
@@ -129,6 +135,38 @@ def generate_launch_description():
         output='screen'
     )
 
+    # Controller Manager (ros2_control)
+    controller_manager = Node(
+        package="controller_manager",
+        executable="ros2_control_node",
+        parameters=[{
+            'robot_description': Command(['xacro ', LaunchConfiguration('urdf')])},
+            controllers_yaml
+        ],
+        output="screen"
+    )
+
+    # Spawn controllers
+    joint_state_broadcaster = TimerAction(
+        period=3.0, 
+        actions = [Node(
+        package="controller_manager",
+        executable="spawner",
+        arguments=["joint_state_broadcaster", "--controller-manager", "/controller_manager"],
+        output="screen"
+        )]
+    )
+
+    diff_drive_controller = TimerAction(
+        period=4.0,
+        actions = [Node(
+        package="controller_manager",
+        executable="spawner",
+        arguments=["diff_drive_controller", "--controller-manager", "/controller_manager"],
+        output="screen"
+        )]
+    )
+
     # RViz
     rviz_node = Node(
         package='rviz2',
@@ -143,11 +181,14 @@ def generate_launch_description():
         parameters=[{'use_sim_time': LaunchConfiguration('use_sim_time')}]
     )
 
-    ld.add_action(joint_state_Node)
+    ld.add_action(joint_state_node)
     ld.add_action(robot_state_node)
-    ld.add_action(ros_gz_bridge)
     ld.add_action(rviz_node)
+    ld.add_action(ros_gz_bridge)
     ld.add_action(gz_sim)
     ld.add_action(spawn_robotone)
+    ld.add_action(controller_manager)
+    ld.add_action(joint_state_broadcaster)
+    ld.add_action(diff_drive_controller)
 
     return ld
