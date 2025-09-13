@@ -79,10 +79,20 @@ def generate_launch_description():
         ),
         DeclareLaunchArgument(
             name='use_sim_time',
-            default_value='false',
+            default_value='true',
             description='Use simulation time'
         ),
     ])
+    # Clock bridge - CRITICAL for timing synchronization
+    clock_bridge = Node(
+        package='ros_gz_bridge',
+        executable='parameter_bridge',
+        arguments=[
+            '/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock'
+        ],
+        output='screen',
+        parameters=[{'use_sim_time': LaunchConfiguration('use_sim_time')}]
+    )
 
     # Joint State Publisher
     joint_state_node = Node(
@@ -103,11 +113,21 @@ def generate_launch_description():
         }]
     )
 
+    # Static transform publisher for base stability
+    static_transform = Node(
+        package='tf2_ros',
+        executable='static_transform_publisher',
+        arguments=['0', '0', '0', '0', '0', '0', 'base_link', 'base_footprint'],
+        parameters=[{'use_sim_time': LaunchConfiguration('use_sim_time')}],
+        output='screen'
+    )
+
     # Bridge
     ros_gz_bridge = RosGzBridge(
         bridge_name='ros_gz_bridge',    
         config_file=config_file_path
     )
+
 
     # Gazebo Simulation
     gz_sim = IncludeLaunchDescription(
@@ -123,7 +143,7 @@ def generate_launch_description():
                 '-r ',
                 world_path
             ],
-            'use_sim_time': LaunchConfiguration('use_sim_time')
+            'use_sim_time': LaunchConfiguration('use_sim_time'),
         }.items()
     )
 
@@ -132,19 +152,20 @@ def generate_launch_description():
         package='ros_gz_sim',
         executable='create',
         arguments=['-name', 'robotone', '-topic', '/robot_description'],
-        output='screen'
+        output='screen',
+        parameters=[{'use_sim_time': LaunchConfiguration('use_sim_time')}]
     )
 
     # Controller Manager (ros2_control)
-    controller_manager = Node(
-        package="controller_manager",
-        executable="ros2_control_node",
-        parameters=[{
-            'robot_description': Command(['xacro ', LaunchConfiguration('urdf')])},
-            controllers_yaml
-        ],
-        output="screen"
-    )
+ #   controller_manager = Node(
+ #       package="controller_manager",
+ #       executable="ros2_control_node",
+ #       parameters=[{
+ #           'robot_description': Command(['xacro ', LaunchConfiguration('urdf')])},
+ #           controllers_yaml
+ #       ],
+ #       output="screen"
+ #   )
 
     # Spawn controllers
     joint_state_broadcaster = TimerAction(
@@ -153,7 +174,8 @@ def generate_launch_description():
         package="controller_manager",
         executable="spawner",
         arguments=["joint_state_broadcaster", "--controller-manager", "/controller_manager"],
-        output="screen"
+        output="screen",
+        parameters=[{'use_sim_time': LaunchConfiguration('use_sim_time')}]
         )]
     )
 
@@ -163,7 +185,8 @@ def generate_launch_description():
         package="controller_manager",
         executable="spawner",
         arguments=["diff_drive_controller", "--controller-manager", "/controller_manager"],
-        output="screen"
+        output="screen",
+         parameters=[{'use_sim_time': LaunchConfiguration('use_sim_time')}]
         )]
     )
 
@@ -178,16 +201,21 @@ def generate_launch_description():
             '-d',
             rviz_config_path
         ],
-        parameters=[{'use_sim_time': LaunchConfiguration('use_sim_time')}]
+        parameters=[{'use_sim_time': LaunchConfiguration('use_sim_time'),
+                                 # Improved TF buffer settings
+            'qos_overrides./tf_static.publisher.history': 'keep_all',
+            'qos_overrides./tf.publisher.history': 'keep_all'}]
     )
 
+    # Add all actions in proper order
+    ld.add_action(clock_bridge)  # Add clock bridge FIRST
     ld.add_action(joint_state_node)
     ld.add_action(robot_state_node)
+    ld.add_action(static_transform)  # Add static transform
     ld.add_action(rviz_node)
     ld.add_action(ros_gz_bridge)
     ld.add_action(gz_sim)
     ld.add_action(spawn_robotone)
-    ld.add_action(controller_manager)
     ld.add_action(joint_state_broadcaster)
     ld.add_action(diff_drive_controller)
 
