@@ -132,15 +132,7 @@ def generate_launch_description():
         parameters=[{'use_sim_time': LaunchConfiguration('use_sim_time')}]
     )
 
-    # Joint State Publisher
-#    joint_state_node = Node(
-#        package='joint_state_publisher',
-#        executable='joint_state_publisher',
-#        name='joint_state_publisher',
-#        condition=IfCondition(LaunchConfiguration('publish_joints')),
-#        parameters=[{'use_sim_time': LaunchConfiguration('use_sim_time')}, {'publish_rate': 5.0}]
-#    )
-
+    # Robot State Publisher
     robot_state_node = Node(
         package='robot_state_publisher',
         executable='robot_state_publisher',
@@ -238,7 +230,6 @@ def generate_launch_description():
     ld.add_action(joystick_launch)
     ld.add_action(teleop_launch)
     ld.add_action(clock_bridge)  # Add clock bridge FIRST
-#    ld.add_action(joint_state_node)
     ld.add_action(robot_state_node)
     ld.add_action(static_transform)  # Add static transform
     ld.add_action(rviz_node)
