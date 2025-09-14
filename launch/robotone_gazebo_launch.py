@@ -15,6 +15,18 @@ def generate_launch_description():
     # Declare launch arguments
     # logger = LaunchConfiguration('log_level')
 
+    joystick_launch_file = os.path.join(
+        get_package_share_directory('robotone_joystick'),
+        'launch',
+        'robotone_joystick_launch.py'
+    )
+
+    teleop_launch_file = os.path.join(
+        get_package_share_directory('robotone_teleop'),
+        'launch',
+        'robotone_teleop_launch.py'
+    )
+
     urdf_path = PathJoinSubstitution([
         FindPackageShare('robotone_description'),
         'urdf',
@@ -33,12 +45,6 @@ def generate_launch_description():
         'gazebo_config.yaml'
     ])
 
-    controllers_yaml = PathJoinSubstitution([
-        FindPackageShare('robotone_controller'),
-        'config',
-        'controllers.yaml'   # <-- this defines diff_drive + joint_state_broadcaster
-    ])
-
     rviz_config_path = PathJoinSubstitution([
         FindPackageShare('robotone_visualization'),
         'rviz',
@@ -49,9 +55,22 @@ def generate_launch_description():
     ld = LaunchDescription([
         DeclareLaunchArgument(
             name='log_level',
-            default_value='debug',
+            default_value='info',
             description='Logging level (info or debug)'
         ),
+
+        DeclareLaunchArgument(
+            name='joystick',
+            default_value='true',
+            description='Launch joystick'
+        ),
+
+        DeclareLaunchArgument(
+            name='teleop',
+            default_value='true',
+            description='Launch teleop'
+        ),
+
         DeclareLaunchArgument(
             name='urdf',
             default_value=urdf_path,
@@ -83,6 +102,25 @@ def generate_launch_description():
             description='Use simulation time'
         ),
     ])
+
+    # Joystick launch (if enabled)
+    joystick_launch = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(joystick_launch_file),
+        condition=IfCondition(LaunchConfiguration('joystick')),
+        launch_arguments={
+            'use_sim_time': LaunchConfiguration('use_sim_time'),
+        }.items()
+    )
+
+    # Teleop launch (if enabled)
+    teleop_launch = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(teleop_launch_file),
+        condition=IfCondition(LaunchConfiguration('teleop')),
+        launch_arguments={
+            'use_sim_time': LaunchConfiguration('use_sim_time'),
+        }.items()
+    )
+
     # Clock bridge - CRITICAL for timing synchronization
     clock_bridge = Node(
         package='ros_gz_bridge',
@@ -95,13 +133,13 @@ def generate_launch_description():
     )
 
     # Joint State Publisher
-    joint_state_node = Node(
-        package='joint_state_publisher',
-        executable='joint_state_publisher',
-        name='joint_state_publisher',
-        condition=IfCondition(LaunchConfiguration('publish_joints')),
-        parameters=[{'use_sim_time': LaunchConfiguration('use_sim_time')}, {'publish_rate': 5.0}]
-    )
+#    joint_state_node = Node(
+#        package='joint_state_publisher',
+#        executable='joint_state_publisher',
+#        name='joint_state_publisher',
+#        condition=IfCondition(LaunchConfiguration('publish_joints')),
+#        parameters=[{'use_sim_time': LaunchConfiguration('use_sim_time')}, {'publish_rate': 5.0}]
+#    )
 
     robot_state_node = Node(
         package='robot_state_publisher',
@@ -156,17 +194,6 @@ def generate_launch_description():
         parameters=[{'use_sim_time': LaunchConfiguration('use_sim_time')}]
     )
 
-    # Controller Manager (ros2_control)
- #   controller_manager = Node(
- #       package="controller_manager",
- #       executable="ros2_control_node",
- #       parameters=[{
- #           'robot_description': Command(['xacro ', LaunchConfiguration('urdf')])},
- #           controllers_yaml
- #       ],
- #       output="screen"
- #   )
-
     # Spawn controllers
     joint_state_broadcaster = TimerAction(
         period=3.0, 
@@ -208,8 +235,10 @@ def generate_launch_description():
     )
 
     # Add all actions in proper order
+    ld.add_action(joystick_launch)
+    ld.add_action(teleop_launch)
     ld.add_action(clock_bridge)  # Add clock bridge FIRST
-    ld.add_action(joint_state_node)
+#    ld.add_action(joint_state_node)
     ld.add_action(robot_state_node)
     ld.add_action(static_transform)  # Add static transform
     ld.add_action(rviz_node)
