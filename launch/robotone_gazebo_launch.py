@@ -36,7 +36,7 @@ def generate_launch_description():
     world_path = PathJoinSubstitution([
         FindPackageShare('robotone_gazebo'),
         'worlds',
-        'empty.sdf'
+        'depot_world.sdf'
     ])
 
     config_file_path = PathJoinSubstitution([
@@ -188,22 +188,22 @@ def generate_launch_description():
 
     # Spawn controllers
     joint_state_broadcaster = TimerAction(
-        period=3.0, 
+        period=7.0, 
         actions = [Node(
         package="controller_manager",
         executable="spawner",
-        arguments=["joint_state_broadcaster", "--controller-manager", "/controller_manager"],
+        arguments=["joint_state_broadcaster", "--controller-manager", "/controller_manager", "--controller-manager-timeout", "60"],
         output="screen",
         parameters=[{'use_sim_time': LaunchConfiguration('use_sim_time')}]
         )]
     )
 
     diff_drive_controller = TimerAction(
-        period=4.0,
+        period=10.0,
         actions = [Node(
         package="controller_manager",
         executable="spawner",
-        arguments=["diff_drive_controller", "--controller-manager", "/controller_manager"],
+        arguments=["diff_drive_controller", "--controller-manager", "/controller_manager", "--controller-manager-timeout", "60"],
         output="screen",
          parameters=[{'use_sim_time': LaunchConfiguration('use_sim_time')}]
         )]
