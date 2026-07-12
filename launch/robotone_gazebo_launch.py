@@ -188,7 +188,7 @@ def generate_launch_description():
 
     # Spawn controllers
     joint_state_broadcaster = TimerAction(
-        period=10.0, 
+        period=14.0, 
         actions = [Node(
         package="controller_manager",
         executable="spawner",
@@ -199,7 +199,7 @@ def generate_launch_description():
     )
 
     diff_drive_controller = TimerAction(
-        period=15.0,
+        period=17.0,
         actions = [Node(
         package="controller_manager",
         executable="spawner",

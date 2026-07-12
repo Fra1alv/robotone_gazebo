@@ -17,6 +17,7 @@
       <render_engine>ogre2</render_engine>
     </plugin>
     <plugin name='gz::sim::systems::Contact' filename='gz-sim-contact-system'/>
+    <plugin name='gz::sim::systems::Imu' filename='gz-sim-imu-system'/>
 
     <!-- 3. Gravity and Scene Definitions -->
     <gravity>0 0 -9.8</gravity>

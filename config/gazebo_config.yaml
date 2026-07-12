@@ -21,6 +21,12 @@
   ros_type_name: "sensor_msgs/msg/LaserScan"
   gz_type_name: "gz.msgs.LaserScan"
   direction: "GZ_TO_ROS"
+
+- ros_topic_name: "/imu/data_raw"
+  gz_topic_name: "/imu"
+  ros_type_name: "sensor_msgs/msg/Imu"
+  gz_type_name: "gz.msgs.IMU"
+  direction: "GZ_TO_ROS"
 #- ros_topic: "/diff_drive_controller/cmd_vel" # ROS topic where commands are sent
 #  gz_topic_name: "/cmd_vel" # Gazebo topic for your specific robot
 #  ros_type_name: "geometry_msgs/msg/Twist"
