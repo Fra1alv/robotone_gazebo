@@ -27,6 +27,26 @@
   ros_type_name: "sensor_msgs/msg/Imu"
   gz_type_name: "gz.msgs.IMU"
   direction: "GZ_TO_ROS"
+
+- ros_topic_name: "/camera/image_raw"
+  gz_topic_name: "/oakd/camera/image"
+  ros_type_name: "sensor_msgs/msg/Image"
+  gz_type_name: "gz.msgs.Image"
+
+- ros_topic_name: "/camera/camera_info"
+  gz_topic_name: "/oakd/camera/camera_info"
+  ros_type_name: "sensor_msgs/msg/CameraInfo"
+  gz_type_name: "gz.msgs.CameraInfo"
+
+- ros_topic_name: "/camera/depth/image_raw"
+  gz_topic_name: "/oakd/camera/depth_image"
+  ros_type_name: "sensor_msgs/msg/Image"
+  gz_type_name: "gz.msgs.Image"
+
+- ros_topic_name: "/camera/points"
+  gz_topic_name: "/oakd/camera/points"
+  ros_type_name: "sensor_msgs/msg/PointCloud2"
+  gz_type_name: "gz.msgs.PointCloudPacked"
 #- ros_topic: "/diff_drive_controller/cmd_vel" # ROS topic where commands are sent
 #  gz_topic_name: "/cmd_vel" # Gazebo topic for your specific robot
 #  ros_type_name: "geometry_msgs/msg/Twist"
