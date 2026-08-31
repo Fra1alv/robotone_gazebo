@@ -2,7 +2,8 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, TimerAction
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, RegisterEventHandler
+from launch.event_handlers import OnProcessExit
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import Command, LaunchConfiguration, PathJoinSubstitution
@@ -187,26 +188,36 @@ def generate_launch_description():
     )
 
     # Spawn controllers
-    joint_state_broadcaster = TimerAction(
-        period=14.0, 
-        actions = [Node(
+    joint_state_broadcaster = Node(
         package="controller_manager",
         executable="spawner",
-        arguments=["joint_state_broadcaster", "--controller-manager", "/controller_manager", "--controller-manager-timeout", "60"],
+        arguments=["joint_state_broadcaster", "--controller-manager",
+        "/controller_manager", "--controller-manager-timeout", "60"],
         output="screen",
         parameters=[{'use_sim_time': LaunchConfiguration('use_sim_time')}]
-        )]
     )
 
-    diff_drive_controller = TimerAction(
-        period=17.0,
-        actions = [Node(
+    diff_drive_controller = Node(
         package="controller_manager",
         executable="spawner",
-        arguments=["diff_drive_controller", "--controller-manager", "/controller_manager", "--controller-manager-timeout", "60"],
+        arguments=["diff_drive_controller", "--controller-manager", "/controller_manager",
+                   "--controller-manager-timeout", "60"],
         output="screen",
-         parameters=[{'use_sim_time': LaunchConfiguration('use_sim_time')}]
-        )]
+        parameters=[{'use_sim_time': LaunchConfiguration('use_sim_time')}]  
+    )
+
+    joint_state_broadcaster_event_handler = RegisterEventHandler(
+        event_handler=OnProcessExit(
+            target_action=spawn_robotone,
+            on_exit=[joint_state_broadcaster],
+        )
+    )
+
+    diff_drive_controller_event_handler = RegisterEventHandler(
+        event_handler=OnProcessExit(
+            target_action=joint_state_broadcaster,
+            on_exit=[diff_drive_controller],
+        )
     )
 
     # RViz
@@ -232,11 +243,11 @@ def generate_launch_description():
     ld.add_action(clock_bridge)  # Add clock bridge FIRST
     ld.add_action(robot_state_node)
     ld.add_action(static_transform)  # Add static transform
-    ld.add_action(rviz_node)
     ld.add_action(ros_gz_bridge)
     ld.add_action(gz_sim)
     ld.add_action(spawn_robotone)
-    ld.add_action(joint_state_broadcaster)
-    ld.add_action(diff_drive_controller)
+    ld.add_action(joint_state_broadcaster_event_handler)
+    ld.add_action(diff_drive_controller_event_handler)
+    ld.add_action(rviz_node)
 
     return ld
