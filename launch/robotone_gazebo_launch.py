@@ -144,15 +144,6 @@ def generate_launch_description():
         }]
     )
 
-    # Static transform publisher for base stability
-    static_transform = Node(
-        package='tf2_ros',
-        executable='static_transform_publisher',
-        arguments=['0', '0', '0', '0', '0', '0', 'base_link', 'base_footprint'],
-        parameters=[{'use_sim_time': LaunchConfiguration('use_sim_time')}],
-        output='screen'
-    )
-
     # Bridge
     ros_gz_bridge = RosGzBridge(
         bridge_name='ros_gz_bridge',    
@@ -242,7 +233,6 @@ def generate_launch_description():
     ld.add_action(teleop_launch)
     ld.add_action(clock_bridge)  # Add clock bridge FIRST
     ld.add_action(robot_state_node)
-    ld.add_action(static_transform)  # Add static transform
     ld.add_action(ros_gz_bridge)
     ld.add_action(gz_sim)
     ld.add_action(spawn_robotone)
